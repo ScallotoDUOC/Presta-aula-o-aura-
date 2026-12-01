@@ -12,5 +12,9 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
+<<<<<<< HEAD
+=======
+
+>>>>>>> 1b7aeb4 (Primer commit del proyecto PrestaAula)
 rootProject.name = "PrestaAula"
 include(":app")

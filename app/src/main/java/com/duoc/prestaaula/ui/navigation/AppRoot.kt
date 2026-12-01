@@ -190,10 +190,15 @@ private fun MainScaffold(user: UserEntity, onLogout: () -> Unit) {
                         NavigationBarItem(
                             selected = currentRoute == item.route,
                             onClick = {
+                                // Sin guardar/restaurar estado: cada pestaña abre su pantalla principal
+                                // y nunca reaparece una reserva o detalle antiguo.
                                 nav.navigate(item.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    popUpTo(nav.graph.findStartDestination().id) {
+                                        inclusive = false
+                                        saveState = false
+                                    }
                                     launchSingleTop = true
-                                    restoreState = true
+                                    restoreState = false
                                 }
                             },
                             icon = { Icon(item.icon, contentDescription = null) },
@@ -319,11 +324,19 @@ private fun MainScaffold(user: UserEntity, onLogout: () -> Unit) {
                 Routes.EQUIPMENT_FORM,
                 arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) { entry ->
-                EquipmentFormScreen(
-                    user = user,
-                    equipmentId = entry.arguments?.getLong("id") ?: 0L,
-                    onBack = { nav.popBackStack() }
-                )
+                // Solo el Encargado CRA y el administrador pueden agregar o editar equipos
+                // (y usar la búsqueda en el catálogo en línea).
+                if (Permissions.canEditEquipment(user.role)) {
+                    EquipmentFormScreen(
+                        user = user,
+                        equipmentId = entry.arguments?.getLong("id") ?: 0L,
+                        onBack = { nav.popBackStack() }
+                    )
+                } else {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("No tienes permisos para ver esta sección")
+                    }
+                }
             }
             composable(
                 Routes.RESERVE,
@@ -343,6 +356,12 @@ private fun MainScaffold(user: UserEntity, onLogout: () -> Unit) {
                             }
                             launchSingleTop = true
                             restoreState = false
+                        }
+                    },
+                    onReserveAnother = {
+                        // Vuelve a la lista de equipos para reservar otro (se descartan el detalle y el formulario).
+                        if (!nav.popBackStack(Routes.EQUIPMENT, inclusive = false)) {
+                            nav.navigate(Routes.EQUIPMENT) { launchSingleTop = true }
                         }
                     }
                 )

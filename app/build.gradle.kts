@@ -36,6 +36,9 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -70,5 +73,11 @@ dependencies {
     // Mostrar fotografías capturadas
     implementation("io.coil-kt:coil-compose:2.7.0")
 
+    // Consulta del catálogo en línea (JSON)
+    implementation("com.google.code.gson:gson:2.10.1")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // Pruebas unitarias (se ejecutan en el computador, sin emulador)
+    testImplementation("junit:junit:4.13.2")
 }

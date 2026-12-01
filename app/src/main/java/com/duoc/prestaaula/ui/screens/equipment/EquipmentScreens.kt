@@ -281,7 +281,7 @@ fun EquipmentDetailScreen(
 
 @Composable
 fun EquipmentFormScreen(user: UserEntity, equipmentId: Long, onBack: () -> Unit) {
-    val vm = appViewModel { EquipmentFormViewModel(it.equipmentRepository, equipmentId, user.id) }
+    val vm = appViewModel { EquipmentFormViewModel(it.equipmentRepository, it.deviceCatalogRepository, equipmentId, user.id) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
@@ -305,6 +305,19 @@ fun EquipmentFormScreen(user: UserEntity, equipmentId: Long, onBack: () -> Unit)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (!ui.isEdit) {
+                DeviceCatalogSearch(
+                    query = ui.searchQuery,
+                    onQueryChange = vm::onSearchQueryChange,
+                    searching = ui.searching,
+                    onSearch = vm::searchCatalog,
+                    suggestions = ui.suggestions,
+                    searchDone = ui.searchDone,
+                    error = ui.searchError,
+                    appliedModel = ui.appliedModel,
+                    onPick = vm::applySuggestion
+                )
+            }
             AppDropdown(
                 label = "Tipo de equipo",
                 selectedText = ui.type,
@@ -362,6 +375,68 @@ fun EquipmentFormScreen(user: UserEntity, equipmentId: Long, onBack: () -> Unit)
                 onClick = vm::submit,
                 icon = Icons.Default.Save
             )
+        }
+    }
+}
+
+/** Busca el modelo en un catálogo en línea (Wikidata) y rellena tipo y marca al elegir un resultado. */
+@Composable
+private fun DeviceCatalogSearch(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    searching: Boolean,
+    onSearch: () -> Unit,
+    suggestions: List<com.duoc.prestaaula.data.remote.DeviceSuggestion>,
+    searchDone: Boolean,
+    error: String?,
+    appliedModel: String?,
+    onPick: (com.duoc.prestaaula.data.remote.DeviceSuggestion) -> Unit
+) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Buscar en catálogo en línea", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "Escribe el modelo (por ejemplo, ThinkPad T14) y elige un resultado para completar tipo y marca.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            ValidatedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                label = "Modelo o nombre del dispositivo",
+                leadingIcon = Icons.Default.Search,
+                imeAction = ImeAction.Done,
+                onImeDone = onSearch
+            )
+            LoadingButton(
+                text = "Buscar",
+                loading = searching,
+                onClick = onSearch,
+                icon = Icons.Default.Search,
+                enabled = query.trim().length >= 3
+            )
+            FeedbackBanner(error)
+            if (appliedModel != null && suggestions.isEmpty()) {
+                Text("Datos de \"$appliedModel\" aplicados. Revisa y corrige si hace falta.", style = MaterialTheme.typography.bodySmall)
+            }
+            if (searchDone && suggestions.isEmpty()) {
+                Text("Sin resultados. Puedes completar los datos a mano.", style = MaterialTheme.typography.bodySmall)
+            }
+            suggestions.forEach { s ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { onPick(s) },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(s.name, fontWeight = FontWeight.SemiBold)
+                        if (s.description.isNotBlank()) Text(s.description, style = MaterialTheme.typography.bodySmall)
+                        val details = listOfNotNull(s.suggestedType, s.brand).joinToString(" · ")
+                        if (details.isNotBlank()) {
+                            Text(details, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+            Text("Fuente: Wikidata (datos abiertos)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

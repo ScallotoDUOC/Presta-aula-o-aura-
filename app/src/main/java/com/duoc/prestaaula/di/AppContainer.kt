@@ -3,7 +3,9 @@ package com.duoc.prestaaula.di
 import android.content.Context
 import com.duoc.prestaaula.data.local.PrestaAulaDatabase
 import com.duoc.prestaaula.data.repository.AdminRepository
+import com.duoc.prestaaula.data.remote.HttpUrlFetcher
 import com.duoc.prestaaula.data.repository.AvailabilityRepository
+import com.duoc.prestaaula.data.repository.DeviceCatalogRepository
 import com.duoc.prestaaula.data.repository.EquipmentRepository
 import com.duoc.prestaaula.data.repository.LoanRepository
 import com.duoc.prestaaula.data.repository.UsageRepository
@@ -28,6 +30,7 @@ class AppContainer(context: Context) {
     val availabilityRepository = AvailabilityRepository(database.availabilityDao())
     val adminRepository = AdminRepository(database)
     val usageRepository = UsageRepository(database)
+    val deviceCatalogRepository = DeviceCatalogRepository(HttpUrlFetcher())
 
     fun seedIfEmpty() {
         appScope.launch { SeedData.insertIfEmpty(database) }

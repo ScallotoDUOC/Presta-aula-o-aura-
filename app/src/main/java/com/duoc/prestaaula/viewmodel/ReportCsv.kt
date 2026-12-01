@@ -2,6 +2,7 @@ package com.duoc.prestaaula.viewmodel
 
 import com.duoc.prestaaula.data.local.entity.LoanDetail
 import com.duoc.prestaaula.domain.model.TimeBlocks
+import com.duoc.prestaaula.util.CsvWriter
 import com.duoc.prestaaula.util.DateUtils
 
 /** Convierte los datos de un reporte en filas de texto (la primera fila son los encabezados). */
@@ -52,14 +53,6 @@ object ReportCsv {
         d.loan.observations
     )
 
-    /** Separador ';' (el que usa Excel en configuración regional chilena) y saltos de línea CRLF. */
-    fun toCsv(rows: List<List<String>>): String =
-        rows.joinToString("\r\n") { row -> row.joinToString(";") { escape(it) } }
-
-    private fun escape(value: String): String {
-        // Evita que Excel interprete texto escrito por usuarios como una fórmula.
-        val safe = if (value.isNotEmpty() && value[0] in "=+-@") "'$value" else value
-        val needsQuotes = safe.any { it == ';' || it == '"' || it == '\n' || it == '\r' }
-        return if (needsQuotes) "\"" + safe.replace("\"", "\"\"") + "\"" else safe
-    }
+    /** Convierte las filas a texto CSV (ver [CsvWriter]). */
+    fun toCsv(rows: List<List<String>>): String = CsvWriter.toCsv(rows)
 }

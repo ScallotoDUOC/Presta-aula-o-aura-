@@ -38,7 +38,8 @@ fun ReservationScreen(
     user: UserEntity,
     equipmentId: Long,
     onBack: () -> Unit,
-    onDone: () -> Unit
+    onDone: () -> Unit,
+    onReserveAnother: () -> Unit
 ) {
     val vm = appViewModel(key = "reservation_$equipmentId") {
         ReservationViewModel(it.equipmentRepository, it.loanRepository, equipmentId, user.id)
@@ -132,8 +133,12 @@ fun ReservationScreen(
             vm.onReservationConsumed()
             onDone()
         }
+        val another = {
+            vm.onReservationConsumed()
+            onReserveAnother()
+        }
         AlertDialog(
-            onDismissRequest = finish,
+            onDismissRequest = another,
             icon = {
                 Icon(
                     Icons.Default.CheckCircle,
@@ -144,7 +149,8 @@ fun ReservationScreen(
             },
             title = { Text("Reserva confirmada") },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = finish) { Text("Ver mis reservas") } }
+            confirmButton = { TextButton(onClick = finish) { Text("Ver mis reservas") } },
+            dismissButton = { TextButton(onClick = another) { Text("Reservar otro equipo") } }
         )
     }
 }

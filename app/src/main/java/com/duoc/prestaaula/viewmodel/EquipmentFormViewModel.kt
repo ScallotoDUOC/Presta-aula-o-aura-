@@ -3,6 +3,8 @@ package com.duoc.prestaaula.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.duoc.prestaaula.data.local.entity.EquipmentStatus
+import com.duoc.prestaaula.data.remote.DeviceSuggestion
+import com.duoc.prestaaula.data.repository.DeviceCatalogRepository
 import com.duoc.prestaaula.data.repository.EquipmentRepository
 import com.duoc.prestaaula.domain.model.Outcome
 import com.duoc.prestaaula.domain.validation.Validators
@@ -26,11 +28,19 @@ data class EquipmentFormUiState(
     val notesError: String? = null,
     val loading: Boolean = false,
     val generalError: String? = null,
-    val saved: Boolean = false
+    val saved: Boolean = false,
+    // Búsqueda en el catálogo en línea
+    val searchQuery: String = "",
+    val searching: Boolean = false,
+    val suggestions: List<DeviceSuggestion> = emptyList(),
+    val searchDone: Boolean = false,
+    val searchError: String? = null,
+    val appliedModel: String? = null
 )
 
 class EquipmentFormViewModel(
     private val repo: EquipmentRepository,
+    private val catalog: DeviceCatalogRepository,
     private val equipmentId: Long,
     private val actorId: Long
 ) : ViewModel() {
@@ -64,6 +74,38 @@ class EquipmentFormViewModel(
     }
     fun onStatusChange(v: EquipmentStatus) = _ui.update { it.copy(status = v) }
     fun onNotesChange(v: String) = _ui.update { it.copy(notes = v, notesError = Validators.equipmentNotes(v)) }
+
+    fun onSearchQueryChange(v: String) = _ui.update { it.copy(searchQuery = v, searchError = null) }
+
+    fun searchCatalog() {
+        val query = _ui.value.searchQuery
+        viewModelScope.launch {
+            _ui.update { it.copy(searching = true, searchError = null, searchDone = false) }
+            when (val r = catalog.search(query)) {
+                is Outcome.Success -> _ui.update { it.copy(searching = false, suggestions = r.value, searchDone = true) }
+                is Outcome.Failure -> _ui.update {
+                    it.copy(searching = false, suggestions = emptyList(), searchDone = false, searchError = r.message)
+                }
+            }
+        }
+    }
+
+    /** Rellena el formulario con la sugerencia elegida. El usuario puede corregir todo antes de guardar. */
+    fun applySuggestion(s: DeviceSuggestion) = _ui.update {
+        val brand = (s.brand ?: it.brand).take(30)
+        val note = "Modelo: ${s.name}".take(120)
+        it.copy(
+            type = s.suggestedType ?: it.type,
+            brand = brand,
+            notes = if (it.notes.isBlank()) note else it.notes,
+            typeError = null,
+            brandError = if (brand.isBlank()) null else Validators.brand(brand),
+            notesError = null,
+            suggestions = emptyList(),
+            searchDone = false,
+            appliedModel = s.name
+        )
+    }
 
     fun submit() {
         val s = _ui.value

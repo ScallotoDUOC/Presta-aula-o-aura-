@@ -24,7 +24,8 @@ import com.duoc.prestaaula.data.local.entity.UserEntity
         UserEntity::class, EquipmentEntity::class, LoanEntity::class, AvailabilityEntity::class,
         EquipmentBlockEntity::class, AuditLogEntity::class, LoanHistoryEntity::class
     ],
-    version = 2,
+    // Versión 3: se recrean las cuentas de demostración con el hash de contraseñas actual.
+    version = 3,
     exportSchema = false
 )
 abstract class PrestaAulaDatabase : RoomDatabase() {
